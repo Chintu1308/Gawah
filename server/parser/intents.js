@@ -2,8 +2,10 @@ import { normaliseText, normaliseContractorKey } from './normalise.js';
 import { extractNumbers } from './numbers.js';
 import { parseDateMention } from './dates.js';
 
-const YES_RE = /^(haan|han|ha|yes|yeah|yep|ok|okay|sahi|sahi hai|theek|theek hai|thik|thik hai|hye|hanji|ji|hjan|hjaan|hyan|haanji|1)$/;
+const YES_RE = /^(haan|han|ha|yes|yeah|yep|ok|okay|sahi|sahi hai|theek|theek hai|thik|thik hai|hye|hanji|ji|hjan|hjaan|hyan|haanji|hoya|hoy|1)$/;
 const NO_RE = /^(nahi|nahin|naheen|na|no|nope|galat|galat hai|naa|2)$/;
+const NATIVE_YES_RE = /(అవును|ஆம்|അതെ|ಹೌದು|होय|હા|ਹਾਂ|হ্যাঁ|हाँ|ହଁ)/;
+const NATIVE_NO_RE = /(కాదు|இல்லை|ഇല്ല|ಇಲ್ಲ|नाही|ના|ਨਹੀਂ|না|नहीं|ନା)/;
 
 export function parseUtterance({ text = '', alternatives = [], today = '2026-11-11', expected = null } = {}) {
   const norm = normaliseText(text);
@@ -34,16 +36,19 @@ export function parseUtterance({ text = '', alternatives = [], today = '2026-11-
     return { intent: 'SLOWER', slots: {}, ambiguities };
   }
 
-  // Pure yes/no
-  if (YES_RE.test(norm)) {
+  // Pure yes/no (Latin + all 11 Indic scripts)
+  if (YES_RE.test(norm) || (NATIVE_YES_RE.test(text) && text.trim().length <= 15)) {
     return { intent: 'CONFIRM_YES', slots: {}, ambiguities };
   }
-  if (NO_RE.test(norm) && norm.split(' ').length <= 2) {
+  if ((NO_RE.test(norm) && norm.split(' ').length <= 2) || (NATIVE_NO_RE.test(text) && text.trim().length <= 15)) {
     return { intent: 'CONFIRM_NO', slots: {}, ambiguities };
   }
 
   // Statement / PDF request
-  if (/\b(poora hisaab|pura hisab|hisaab chahiye|hisab chahiye|statement|pdf|bayan|poora hisab|hisaab do)\b/.test(norm)) {
+  if (
+    /\b(poora hisaab|pura hisab|hisaab chahiye|hisab chahiye|statement|pdf|bayan|poora hisab|hisaab do)\b/.test(norm) ||
+    /(లెక్క|கணக்கு|കണക്ക്|ಲೆಕ್ಕ|हिशोब|હિસાબ|ਹਿਸਾਬ|হিসাব)/.test(text)
+  ) {
     return { intent: 'STATEMENT', slots: {}, ambiguities };
   }
 
@@ -81,7 +86,10 @@ export function parseUtterance({ text = '', alternatives = [], today = '2026-11-
   }
 
   // Queries ("Kitna baaki hai?", "Maine kitne din kaam kiya?", "Ramesh se kitna lena hai?")
-  if (/\b(kitna baaki|kitna baki|kitne din|kitna lena|baaki|baki|balance|how many days|how much|koto baki|kete baki)\b/.test(norm)) {
+  if (
+    /\b(kitna baaki|kitna baki|kitne din|kitna lena|baaki|baki|balance|how many days|how much|koto baki|kete baki)\b/.test(norm) ||
+    /(బాకీ|பாக்கி|ബാക്കി|ಬಾಕಿ|बाकी|બાકી|ਬਾਕੀ)/.test(text)
+  ) {
     let queryTargetContractor = null;
     const seMatch = norm.match(/\b([a-z]+)\s+(se|theke|tharu)\b/);
     if (seMatch && !['kitna', 'kab', 'kahan', 'kal', 'aaj'].includes(seMatch[1])) {
@@ -94,14 +102,23 @@ export function parseUtterance({ text = '', alternatives = [], today = '2026-11-
     };
   }
 
-  // Extract dayKind
+  // Extract dayKind (Latin + all 11 Indic scripts)
   let dayKind = null;
   let hours = 0;
-  if (/\b(poora din|pura din|full day|puro din|pura dina|full)\b/.test(norm)) {
+  if (
+    /\b(poora din|pura din|full day|puro din|pura dina|full|poorna|puro)\b/.test(norm) ||
+    /(పూర్తి|முழு|മുഴുവൻ|ಪೂರ್ತಿ|पूर्ण|પૂરો|ਪੂਰਾ|पूरा|পুরো|ପୂରା)/.test(text)
+  ) {
     dayKind = 'full';
-  } else if (/\b(aadha din|adha din|half day|ardha|half)\b/.test(norm)) {
+  } else if (
+    /\b(aadha din|adha din|half day|ardha|half)\b/.test(norm) ||
+    /(సగం|అర|அரை|പകുതി|ಅರ್ಧ|अर्धा|અડધો|ਅੱਧਾ|आधा|অর্ধেক|ଅଧା)/.test(text)
+  ) {
     dayKind = 'half';
-  } else if (/\b(kaam nahi|chhutti|chutti|no work|band|off|absent|kaaj hoyni)\b/.test(norm)) {
+  } else if (
+    /\b(kaam nahi|chhutti|chutti|no work|band|off|absent|kaaj hoyni)\b/.test(norm) ||
+    /(పని లేదు|வேலை இல்லை|ജോലിയില്ല|ಕೆಲಸವಿಲ್ಲ|काम नाही|કામ નથી|ਕੰਮ ਨਹੀਂ)/.test(text)
+  ) {
     dayKind = 'none';
   }
 
@@ -121,7 +138,7 @@ export function parseUtterance({ text = '', alternatives = [], today = '2026-11-
   // Money kind (advance / payment / deduction)
   let moneyKind = null;
   let moneyAmount = null;
-  const hasAdvance = /\b(advance|peshgi|udhaar|agrim)\b/.test(norm);
+  const hasAdvance = /\b(advance|peshgi|udhaar|agrim)\b/.test(norm) || /(అడ్వాన్స్|முன்பணம்|അഡ്വാൻസ്|ಮುಂಗಡ|अ‍ॅडव्हान्स|એડવાન્સ|ਐਡਵਾਂਸ|অগ্রিম|ଅଗ୍ରିम|एडवांस)/.test(text);
   const hasPayment = /\b(bhugtaan|bhugtan|payment|tankha|mazdoori mili|paise mile|mila|paid|diya)\b/.test(norm);
   const hasDeduction = /\b(kaata|kata|deduction|cut|jurmana|fine)\b/.test(norm);
 

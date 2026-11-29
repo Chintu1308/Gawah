@@ -3,6 +3,7 @@ import WorkerApp from './components/WorkerApp.jsx';
 import UnionDashboard from './components/UnionDashboard.jsx';
 import DemoPanel from './components/DemoPanel.jsx';
 import { enqueueTurn, flushQueue, getQueuedTurns } from './lib/offlineQueue.js';
+import { getUiStrings } from './lib/uiStrings.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -260,6 +261,8 @@ export default function App() {
     }
   };
 
+  const ui = languageChosen ? getUiStrings(selectedLang) : getUiStrings('en-IN');
+
   return (
     <div className="min-h-screen bg-stone-100 text-stone-900 flex flex-col">
       {/* Top Navigation */}
@@ -273,7 +276,7 @@ export default function App() {
               route === 'worker' ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-700'
             }`}
           >
-            Worker App
+            {ui.workerApp}
           </button>
           <button
             type="button"
@@ -282,7 +285,7 @@ export default function App() {
               route === 'union' ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-700'
             }`}
           >
-            Union Dashboard
+            {ui.unionDash}
           </button>
         </div>
       </header>

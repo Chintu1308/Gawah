@@ -28,6 +28,7 @@ import {
   startVoiceCapture,
   startWhisperCapture,
 } from '../lib/speech.js';
+import { getUiStrings } from '../lib/uiStrings.js';
 
 const LANGUAGE_GREETINGS = {
   'en-IN': {
@@ -163,6 +164,7 @@ export default function WorkerApp({
   }, []);
 
   const support = langSupport[selectedLang] || { hasRecognition: true, hasVoice: true };
+  const ui = getUiStrings(selectedLang);
   // Order neutrally (never bias Hindi first)
   const orderedCodes = [
     'en-IN', 'hi-IN', 'bn-IN', 'or-IN',
@@ -404,10 +406,10 @@ export default function WorkerApp({
                         {languages[selectedLang]?.displayName}
                       </div>
                       <h2 className="text-2xl font-black text-stone-900 tracking-tight">
-                        Your Wage &amp; Workday Witness
+                        {ui.heroTitle}
                       </h2>
                       <p className="text-xs text-stone-500 max-w-[260px] mx-auto">
-                        Record daily work, advances, and contractor balances by voice or keypad.
+                        {ui.heroDesc}
                       </p>
                     </div>
 
@@ -418,7 +420,7 @@ export default function WorkerApp({
                         className="w-full py-5 rounded-3xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-extrabold text-lg shadow-xl shadow-emerald-600/25 flex items-center justify-center gap-3 active:scale-95 transition"
                       >
                         <PhoneCall className="w-7 h-7" />
-                        <span>Give a missed call</span>
+                        <span>{ui.missedCallBtn}</span>
                       </button>
                     </div>
                   </div>
@@ -430,8 +432,8 @@ export default function WorkerApp({
                       <PhoneIncoming className="w-12 h-12" />
                     </div>
                     <div>
-                      <div className="text-xl font-black text-stone-900">Gawah Calling Back...</div>
-                      <div className="text-xs text-stone-500 mt-1">Connecting toll-free voice line</div>
+                      <div className="text-xl font-black text-stone-900">{ui.callingBack}</div>
+                      <div className="text-xs text-stone-500 mt-1">{ui.connectingLine}</div>
                     </div>
                   </div>
                 )}
@@ -454,14 +456,14 @@ export default function WorkerApp({
                           onClick={handleRepeat}
                           className="flex-1 py-2 px-2.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-stone-800 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" /> Repeat
+                          <RotateCcw className="w-3.5 h-3.5" /> {ui.repeat}
                         </button>
                         <button
                           type="button"
                           onClick={handleSlower}
                           className="flex-1 py-2 px-2.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-stone-800 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
                         >
-                          <Turtle className="w-3.5 h-3.5" /> Slower {ttsRate < 1 ? '(0.7x)' : ''}
+                          <Turtle className="w-3.5 h-3.5" /> {ui.slower} {ttsRate < 1 ? '(0.7x)' : ''}
                         </button>
                       </div>
                     </div>
@@ -470,19 +472,19 @@ export default function WorkerApp({
                     {reply?.card && (
                       <div className="bg-white border border-stone-200 rounded-2xl p-3.5 grid grid-cols-2 gap-2.5 text-xs shadow-sm">
                         <div>
-                          <span className="text-stone-400 text-[10px] uppercase font-bold block">Date</span>
+                          <span className="text-stone-400 text-[10px] uppercase font-bold block">{ui.date}</span>
                           <span className="font-bold text-stone-900">{reply.card.dateLabel || reply.card.date}</span>
                         </div>
                         <div>
-                          <span className="text-stone-400 text-[10px] uppercase font-bold block">Site</span>
+                          <span className="text-stone-400 text-[10px] uppercase font-bold block">{ui.site}</span>
                           <span className="font-bold text-stone-900">{reply.card.site}</span>
                         </div>
                         <div>
-                          <span className="text-stone-400 text-[10px] uppercase font-bold block">Work</span>
+                          <span className="text-stone-400 text-[10px] uppercase font-bold block">{ui.work}</span>
                           <span className="font-bold text-amber-800 uppercase">{reply.card.dayKind || '-'}</span>
                         </div>
                         <div>
-                          <span className="text-stone-400 text-[10px] uppercase font-bold block">Wage / Advance</span>
+                          <span className="text-stone-400 text-[10px] uppercase font-bold block">{ui.wageAdv}</span>
                           <span className="font-extrabold text-emerald-700">₹{reply.card.wage || 0}</span>
                           {reply.card.advance > 0 && (
                             <span className="font-extrabold text-rose-600 ml-1.5">/ -₹{reply.card.advance}</span>
@@ -498,14 +500,14 @@ export default function WorkerApp({
                         onClick={() => onSendTurn({ text: '1', confidence: 1.0, source: 'keypad' })}
                         className="py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 active:scale-95 transition"
                       >
-                        <Check className="w-5 h-5" /> Yes (1)
+                        <Check className="w-5 h-5" /> {ui.yesBtn}
                       </button>
                       <button
                         type="button"
                         onClick={() => onSendTurn({ text: '2', confidence: 1.0, source: 'keypad' })}
                         className="py-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 active:scale-95 transition"
                       >
-                        <X className="w-5 h-5" /> No (2)
+                        <X className="w-5 h-5" /> {ui.noBtn}
                       </button>
                     </div>
 
@@ -545,8 +547,8 @@ export default function WorkerApp({
                         }`}
                       >
                         <Fingerprint className="w-10 h-10" />
-                        <span className="text-[10px] font-extrabold mt-1 tracking-wide">
-                          {listening ? 'LISTENING' : 'HOLD TALK'}
+                        <span className="text-[10px] font-extrabold mt-1 tracking-wide text-center px-1 leading-tight">
+                          {listening ? ui.listening : ui.holdTalk}
                         </span>
                       </button>
 
@@ -566,9 +568,9 @@ export default function WorkerApp({
 
             {tab === 'days' && (
               <div className="space-y-2.5">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">Recent Workdays</div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">{ui.recentDays}</div>
                 {!record?.entries?.length ? (
-                  <div className="text-sm text-stone-400 py-10 text-center">No days recorded yet.</div>
+                  <div className="text-sm text-stone-400 py-10 text-center">{ui.noDays}</div>
                 ) : (
                   record.entries
                     .filter((e) => ['full', 'half', 'none', 'overtime'].includes(e.kind))
@@ -602,30 +604,30 @@ export default function WorkerApp({
                   <>
                     <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 shadow-sm">
                       <div className="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider">
-                        This Week Summary
+                        {ui.weekSummary}
                       </div>
                       <div className="grid grid-cols-2 gap-3 mt-2.5">
                         <div>
-                          <div className="text-[11px] text-stone-600">Days Worked</div>
+                          <div className="text-[11px] text-stone-600">{ui.daysWorked}</div>
                           <div className="text-2xl font-black text-stone-900">{summary.week.daysWorked}</div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-stone-600">Earned</div>
+                          <div className="text-[11px] text-stone-600">{ui.earned}</div>
                           <div className="text-2xl font-black text-emerald-700">₹{summary.week.earned}</div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-stone-600">Advances</div>
+                          <div className="text-[11px] text-stone-600">{ui.advances}</div>
                           <div className="text-lg font-extrabold text-rose-600">₹{summary.week.advances}</div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-stone-600">Balance Due</div>
+                          <div className="text-[11px] text-stone-600">{ui.balanceDue}</div>
                           <div className="text-lg font-extrabold text-stone-900">₹{summary.week.balance}</div>
                         </div>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">By Contractor</div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">{ui.byContractor}</div>
                       {summary.balances.engagements.map((eng) => (
                         <div key={eng.engagementId} className="p-3 rounded-2xl border border-stone-200 bg-white text-xs shadow-sm">
                           <div className="flex justify-between font-bold text-stone-900">
@@ -635,14 +637,14 @@ export default function WorkerApp({
                             <span className="text-emerald-700">₹{eng.balance}</span>
                           </div>
                           <div className="text-stone-500 mt-1">
-                            {eng.daysWorked} days · Earned ₹{eng.earned} · Adv ₹{eng.advances}
+                            {eng.daysWorked} {ui.tabDays} · ₹{eng.earned} · -₹{eng.advances}
                           </div>
                         </div>
                       ))}
                     </div>
 
                     <div className="p-3 rounded-2xl bg-stone-100 border border-stone-200 text-xs flex items-center justify-between">
-                      <span className="font-medium text-stone-700">Rolling 365-day workdays</span>
+                      <span className="font-medium text-stone-700">{ui.rollingDays}</span>
                       <span className="font-extrabold text-stone-900">{summary.rolling.count} / 90</span>
                     </div>
 
@@ -651,7 +653,7 @@ export default function WorkerApp({
                       onClick={() => onDownloadStatement(summary.worker.id)}
                       className="w-full py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-95 shadow-md transition"
                     >
-                      <FileText className="w-4 h-4" /> Download Statement PDF
+                      <FileText className="w-4 h-4" /> {ui.downloadPdf}
                     </button>
 
                     {statementMeta && (
@@ -675,10 +677,10 @@ export default function WorkerApp({
             {tab === 'record' && (
               <div className="space-y-2.5">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
-                  Full Versioned Register
+                  {ui.fullRegister}
                 </div>
                 {!record?.entries?.length ? (
-                  <div className="text-sm text-stone-400 py-10 text-center">No entries yet.</div>
+                  <div className="text-sm text-stone-400 py-10 text-center">{ui.noEntries}</div>
                 ) : (
                   record.entries.map((e) => (
                     <div key={e.id} className="p-3 rounded-2xl border border-stone-200 bg-white text-xs space-y-1 shadow-sm">
@@ -709,10 +711,10 @@ export default function WorkerApp({
       {languageChosen && (
         <div className="border-t border-stone-200 bg-white grid grid-cols-4 text-[11px] font-bold">
           {[
-            { id: 'today', label: 'Today', Icon: Fingerprint },
-            { id: 'days', label: 'Days', Icon: Calendar },
-            { id: 'week', label: 'Week', Icon: Wallet },
-            { id: 'record', label: 'Record', Icon: History },
+            { id: 'today', label: ui.tabToday, Icon: Fingerprint },
+            { id: 'days', label: ui.tabDays, Icon: Calendar },
+            { id: 'week', label: ui.tabWeek, Icon: Wallet },
+            { id: 'record', label: ui.tabRecord, Icon: History },
           ].map(({ id, label, Icon }) => (
             <button
               key={id}
