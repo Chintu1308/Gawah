@@ -119,6 +119,8 @@ export default function WorkerApp({
 }) {
   const [tab, setTab] = useState('today'); // 'today' | 'days' | 'week' | 'record'
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [micError, setMicError] = useState('');
   const [showKeypad, setShowKeypad] = useState(false);
   const [ttsRate, setTtsRate] = useState(1.0);
   const [langSupport, setLangSupport] = useState({});
@@ -127,6 +129,7 @@ export default function WorkerApp({
   const [whisperAvailable, setWhisperAvailable] = useState(false);
   const stopCaptureRef = useRef(null);
   const stopSeqRef = useRef(null);
+  const micPressTimeRef = useRef(0);
 
   useEffect(() => {
     fetch('/api/health')
@@ -215,28 +218,49 @@ export default function WorkerApp({
     onChooseLanguage(code);
   };
 
-  const handleMicDown = async () => {
-    if (listening || (!whisperAvailable && !support.hasRecognition)) return;
+  const handleMicDown = async (e) => {
+    e?.preventDefault?.();
+    if (transcribing) return;
+    // If already listening (tap-to-stop mode), stop now
+    if (listening) {
+      if (stopCaptureRef.current) {
+        if (whisperAvailable) setTranscribing(true);
+        stopCaptureRef.current();
+        stopCaptureRef.current = null;
+      }
+      setListening(false);
+      return;
+    }
+    if (!whisperAvailable && !support.hasRecognition) return;
+    setMicError('');
+    micPressTimeRef.current = Date.now();
     setListening(true);
     const captureFn = whisperAvailable ? startWhisperCapture : startVoiceCapture;
     stopCaptureRef.current = await captureFn({
       lang: languages[selectedLang]?.recognitionLang || selectedLang,
       onResult: ({ transcript, confidence, alternatives }) => {
         setListening(false);
+        setTranscribing(false);
+        setMicError('');
         onSendTurn({ text: transcript, confidence, alternatives, source: 'voice' });
       },
-      onError: () => {
+      onError: (err) => {
         setListening(false);
+        setTranscribing(false);
+        setMicError(err?.message || 'Mic error — try again or use Keypad');
       },
     });
   };
 
   const handleMicUp = () => {
-    if (stopCaptureRef.current) {
+    // If user held the button (> 500ms), stop on release (push-to-talk); if quick tap, stay listening until next tap!
+    const heldMs = Date.now() - micPressTimeRef.current;
+    if (listening && heldMs > 500 && stopCaptureRef.current) {
+      if (whisperAvailable) setTranscribing(true);
       stopCaptureRef.current();
       stopCaptureRef.current = null;
+      setListening(false);
     }
-    setListening(false);
   };
 
   const handleRepeat = () => {
@@ -521,7 +545,13 @@ export default function WorkerApp({
                       />
                     )}
 
-                    {/* Thumbprint Push-to-Talk Mic + Keypad Toggle */}
+                    {micError && (
+                      <div className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5 text-center">
+                        {micError}
+                      </div>
+                    )}
+
+                    {/* Thumbprint Push-to-Talk / Tap-to-Talk Mic + Keypad Toggle */}
                     <div className="flex items-center justify-center gap-5 pt-1">
                       <button
                         type="button"
@@ -542,14 +572,16 @@ export default function WorkerApp({
                         className={`w-20 h-24 rounded-full flex flex-col items-center justify-center shadow-xl transition select-none ${
                           !whisperAvailable && !support.hasRecognition
                             ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
-                            : listening
-                              ? 'bg-rose-600 text-white scale-105 ring-4 ring-rose-300'
-                              : 'bg-gradient-to-b from-amber-500 to-amber-700 text-white active:scale-95'
+                            : transcribing
+                              ? 'bg-indigo-600 text-white animate-pulse'
+                              : listening
+                                ? 'bg-rose-600 text-white scale-105 ring-4 ring-rose-300'
+                                : 'bg-gradient-to-b from-amber-500 to-amber-700 text-white active:scale-95'
                         }`}
                       >
                         <Fingerprint className="w-10 h-10" />
                         <span className="text-[10px] font-extrabold mt-1 tracking-wide text-center px-1 leading-tight">
-                          {listening ? ui.listening : ui.holdTalk}
+                          {transcribing ? '...' : listening ? ui.listening : ui.holdTalk}
                         </span>
                       </button>
 
