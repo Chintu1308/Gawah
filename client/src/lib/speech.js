@@ -192,3 +192,69 @@ export async function startVoiceCapture({ lang = 'hi-IN', onResult, onError }) {
     }
   };
 }
+
+export async function startWhisperCapture({ lang = 'hi-IN', onResult, onError }) {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    onError?.(new Error('Audio recording not supported'));
+    return null;
+  }
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+    });
+  } catch (err) {
+    onError?.(err);
+    return null;
+  }
+
+  const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+    ? 'audio/webm'
+    : MediaRecorder.isTypeSupported('audio/mp4')
+      ? 'audio/mp4'
+      : '';
+  const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+  const chunks = [];
+
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
+
+  recorder.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    try {
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      const arrayBuf = await blob.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuf);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const audioBase64 = btoa(binary);
+
+      const res = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audioBase64, mimeType: blob.type || 'audio/webm', language: lang }),
+      });
+      const data = await res.json();
+      if (data.ok && data.transcript) {
+        onResult?.({
+          transcript: data.transcript,
+          confidence: data.confidence || 0.9,
+          alternatives: [data.transcript],
+        });
+      } else {
+        onError?.(new Error(data.error || 'Transcription failed'));
+      }
+    } catch (err) {
+      onError?.(err);
+    }
+  };
+
+  recorder.start();
+  return () => {
+    if (recorder.state !== 'inactive') {
+      recorder.stop();
+    }
+  };
+}

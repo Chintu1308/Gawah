@@ -12,7 +12,7 @@ const DB_PATH = process.env.DB_PATH || './data/gawah.db';
 export function createApp({ db = null, dbPath = DB_PATH } = {}) {
   const database = db || createDb(dbPath);
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (req, res) => {
     res.json({
@@ -20,6 +20,7 @@ export function createApp({ db = null, dbPath = DB_PATH } = {}) {
       service: 'gawah',
       dbPath,
       keysConfigured: {
+        groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY !== 'your-key-here'),
         openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'your-key-here'),
         telephony: Boolean(process.env.TELEPHONY_API_KEY && process.env.TELEPHONY_API_KEY !== 'your-key-here'),
       },

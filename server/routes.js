@@ -81,6 +81,66 @@ export function createApiRouter(db) {
     }
   });
 
+  router.post('/transcribe', async (req, res) => {
+    const groqKey = process.env.GROQ_API_KEY && process.env.GROQ_API_KEY !== 'your-key-here' ? process.env.GROQ_API_KEY : null;
+    const openaiKey = process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'your-key-here' ? process.env.OPENAI_API_KEY : null;
+
+    if (!groqKey && !openaiKey) {
+      return res.json({ ok: false, error: 'key not set' });
+    }
+
+    const { audioBase64, mimeType = 'audio/webm', language = 'hi-IN' } = req.body || {};
+    if (!audioBase64) return res.status(400).json({ ok: false, error: 'Missing audioBase64' });
+
+    const buffer = Buffer.from(audioBase64, 'base64');
+    const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+    const langPrefix = String(language).split('-')[0].toLowerCase();
+
+    const callWhisper = async (endpoint, apiKey, model) => {
+      const form = new FormData();
+      form.append('file', new Blob([buffer], { type: mimeType }), `audio.${ext}`);
+      form.append('model', model);
+      if (langPrefix && langPrefix !== 'or') {
+        form.append('language', langPrefix);
+      }
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form,
+      });
+      if (!r.ok) {
+        const errText = await r.text();
+        throw new Error(`Whisper ${model} failed (${r.status}): ${errText}`);
+      }
+      return r.json();
+    };
+
+    try {
+      let data = null;
+      let provider = null;
+      if (groqKey) {
+        try {
+          data = await callWhisper('https://api.groq.com/openai/v1/audio/transcriptions', groqKey, 'whisper-large-v3');
+          provider = 'groq-whisper-large-v3';
+        } catch (err) {
+          if (!openaiKey) throw err;
+        }
+      }
+      if (!data && openaiKey) {
+        data = await callWhisper('https://api.openai.com/v1/audio/transcriptions', openaiKey, 'whisper-1');
+        provider = 'openai-whisper-1';
+      }
+      res.json({
+        ok: true,
+        transcript: (data?.text || '').trim(),
+        confidence: 0.9,
+        provider,
+      });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: err.message });
+    }
+  });
+
   router.get('/workers', (req, res) => {
     const workers = listWorkers(db, { consentedOnly: false }).map((w) => ({
       id: w.id,

@@ -5,6 +5,9 @@ services:
       - "3000:3000"
     volumes:
       - gawah-data:/data
+    env_file:
+      - path: .env
+        required: false
     environment:
       - PORT=3000
       - DB_PATH=/data/gawah.db

@@ -26,6 +26,7 @@ import {
   speakSequence,
   stopSpeaking,
   startVoiceCapture,
+  startWhisperCapture,
 } from '../lib/speech.js';
 
 const LANGUAGE_GREETINGS = {
@@ -122,8 +123,16 @@ export default function WorkerApp({
   const [langSupport, setLangSupport] = useState({});
   const [playingLangCode, setPlayingLangCode] = useState(null);
   const [playingAll, setPlayingAll] = useState(false);
+  const [whisperAvailable, setWhisperAvailable] = useState(false);
   const stopCaptureRef = useRef(null);
   const stopSeqRef = useRef(null);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((d) => setWhisperAvailable(Boolean(d?.keysConfigured?.groq || d?.keysConfigured?.openai)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const updateProbe = () => {
@@ -204,9 +213,10 @@ export default function WorkerApp({
   };
 
   const handleMicDown = async () => {
-    if (listening || !support.hasRecognition) return;
+    if (listening || (!whisperAvailable && !support.hasRecognition)) return;
     setListening(true);
-    stopCaptureRef.current = await startVoiceCapture({
+    const captureFn = whisperAvailable ? startWhisperCapture : startVoiceCapture;
+    stopCaptureRef.current = await captureFn({
       lang: languages[selectedLang]?.recognitionLang || selectedLang,
       onResult: ({ transcript, confidence, alternatives }) => {
         setListening(false);
@@ -521,13 +531,13 @@ export default function WorkerApp({
 
                       <button
                         type="button"
-                        disabled={!support.hasRecognition}
+                        disabled={!whisperAvailable && !support.hasRecognition}
                         onMouseDown={handleMicDown}
                         onMouseUp={handleMicUp}
                         onTouchStart={handleMicDown}
                         onTouchEnd={handleMicUp}
                         className={`w-20 h-24 rounded-full flex flex-col items-center justify-center shadow-xl transition select-none ${
-                          !support.hasRecognition
+                          !whisperAvailable && !support.hasRecognition
                             ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
                             : listening
                               ? 'bg-rose-600 text-white scale-105 ring-4 ring-rose-300'
