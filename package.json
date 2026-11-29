@@ -1,0 +1,21 @@
+{
+  "name": "gawah",
+  "version": "1.0.0",
+  "description": "Gawah - Voice-first record of days worked, wages and advances for migrant construction workers",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:client": "npm --prefix client run build"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2",
+    "pdfkit": "^0.16.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,13 @@
+services:
+  gawah:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - gawah-data:/data
+    environment:
+      - PORT=3000
+      - DB_PATH=/data/gawah.db
+
+volumes:
+  gawah-data:
