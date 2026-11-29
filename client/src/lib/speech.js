@@ -44,6 +44,61 @@ export function speakText(text, ttsLang = 'hi-IN', rate = 1.0) {
   }
 }
 
+export function stopSpeaking() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function speakSequence(items, { onStep, onDone } = {}) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !items?.length) {
+    onDone?.();
+    return () => {};
+  }
+  let cancelled = false;
+  window.speechSynthesis.cancel();
+  const voices = window.speechSynthesis.getVoices();
+
+  const runNext = (idx) => {
+    if (cancelled || idx >= items.length) {
+      onStep?.(null);
+      onDone?.();
+      return;
+    }
+    const item = items[idx];
+    onStep?.(item.code);
+    const utter = new SpeechSynthesisUtterance(item.text);
+    utter.lang = item.ttsLang || item.code;
+    utter.rate = 0.95;
+    const prefix = (item.ttsLang || item.code).split('-')[0].toLowerCase();
+    const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    if (match) utter.voice = match;
+
+    let advanced = false;
+    const next = () => {
+      if (advanced) return;
+      advanced = true;
+      setTimeout(() => runNext(idx + 1), 250);
+    };
+    utter.onend = next;
+    utter.onerror = next;
+    window.speechSynthesis.speak(utter);
+    // Safety fallback if browser speechSynthesis never fires onend
+    setTimeout(next, 4500);
+  };
+
+  runNext(0);
+  return () => {
+    cancelled = true;
+    stopSpeaking();
+    onStep?.(null);
+  };
+}
+
 export async function startVoiceCapture({ lang = 'hi-IN', onResult, onError }) {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) {

@@ -9,7 +9,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export default function App() {
   const [route, setRoute] = useState(() => (window.location.pathname.startsWith('/union') ? 'union' : 'worker'));
   const [languages, setLanguages] = useState({});
-  const [selectedLang, setSelectedLang] = useState('hi-IN');
+  const [selectedLang, setSelectedLang] = useState('en-IN');
+  const [languageChosen, setLanguageChosen] = useState(false);
   const [sessionId, setSessionId] = useState(() => `sess-${Date.now()}`);
   const [workerId, setWorkerId] = useState(null);
   const [callState, setCallState] = useState('landing'); // 'landing' | 'ringing' | 'active'
@@ -174,8 +175,10 @@ export default function App() {
     const data = await res.json();
     setToday(data.today);
     setWorkerId(data.pradeepId);
+    setSelectedLang('hi-IN');
+    setLanguageChosen(true);
     setUnionRefresh((c) => c + 1);
-    await handleStartSession({ wId: data.pradeepId, callType: 'sunday', skipRing: true });
+    await handleStartSession({ wId: data.pradeepId, lang: 'hi-IN', callType: 'sunday', skipRing: true });
   };
 
   const handleDownloadStatement = async (wId) => {
@@ -200,6 +203,8 @@ export default function App() {
     setGuidedRunning(true);
     try {
       navigate('worker');
+      setSelectedLang('hi-IN');
+      setLanguageChosen(true);
       setGuidedCaption('1/6 Seeding Pradeep Behera (Mon–Sat @ ₹650/day)...');
       const seedRes = await fetch('/api/demo/seed', {
         method: 'POST',
@@ -284,6 +289,16 @@ export default function App() {
         {route === 'worker' ? (
           <WorkerApp
             languages={languages}
+            languageChosen={languageChosen}
+            onChooseLanguage={(code) => {
+              setSelectedLang(code);
+              setLanguageChosen(true);
+              setCallState('landing');
+            }}
+            onResetLanguage={() => {
+              setLanguageChosen(false);
+              setCallState('landing');
+            }}
             sessionId={sessionId}
             workerId={workerId}
             callState={callState}
@@ -294,7 +309,6 @@ export default function App() {
             offlineMode={offlineMode}
             queuedCount={queuedCount}
             selectedLang={selectedLang}
-            onSelectLang={setSelectedLang}
             onSendTurn={handleSendTurn}
             onDownloadStatement={handleDownloadStatement}
             statementMeta={statementMeta}
