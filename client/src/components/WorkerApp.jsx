@@ -31,27 +31,69 @@ import {
 const LANGUAGE_GREETINGS = {
   'en-IN': {
     nativeTitle: 'English',
-    sub: 'Tap for English',
+    sub: 'English (India)',
     sample: 'For English, tap here.',
     badge: 'EN',
   },
   'hi-IN': {
     nativeTitle: 'हिन्दी',
-    sub: 'Hindi · यहाँ दबाएँ',
+    sub: 'Hindi',
     sample: 'हिन्दी के लिए यहाँ दबाएँ।',
     badge: 'हि',
   },
   'bn-IN': {
     nativeTitle: 'বাংলা',
-    sub: 'Bengali · এখানে টিপুন',
+    sub: 'Bengali',
     sample: 'বাংলার জন্য এখানে টিপুন।',
     badge: 'বা',
   },
   'or-IN': {
     nativeTitle: 'ଓଡ଼ିଆ',
-    sub: 'Odia · ଏଠାରେ ଦବାନ୍ତୁ',
+    sub: 'Odia',
     sample: 'ଓଡ଼ିଆ ପାଇଁ ଏଠାରେ ଦବାନ୍ତୁ।',
     badge: 'ଓ',
+  },
+  'te-IN': {
+    nativeTitle: 'తెలుగు',
+    sub: 'Telugu',
+    sample: 'తెలుగు కోసం ఇక్కడ నొక్కండి.',
+    badge: 'తె',
+  },
+  'ta-IN': {
+    nativeTitle: 'தமிழ்',
+    sub: 'Tamil',
+    sample: 'தமிழுக்கு இங்கே அழுத்தவும்.',
+    badge: 'த',
+  },
+  'ml-IN': {
+    nativeTitle: 'മലയാളം',
+    sub: 'Malayalam',
+    sample: 'മലയാളത്തിനായി ഇവിടെ അമർത്തുക.',
+    badge: 'മ',
+  },
+  'kn-IN': {
+    nativeTitle: 'ಕನ್ನಡ',
+    sub: 'Kannada',
+    sample: 'ಕನ್ನಡಕ್ಕಾಗಿ ಇಲ್ಲಿ ಒತ್ತಿರಿ.',
+    badge: 'ಕ',
+  },
+  'mr-IN': {
+    nativeTitle: 'मराठी',
+    sub: 'Marathi',
+    sample: 'मराठीसाठी येथे दाबा.',
+    badge: 'म',
+  },
+  'gu-IN': {
+    nativeTitle: 'ગુજરાતી',
+    sub: 'Gujarati',
+    sample: 'ગુજરાતી માટે અહીં દબાવો.',
+    badge: 'ગુ',
+  },
+  'pa-IN': {
+    nativeTitle: 'ਪੰਜਾਬੀ',
+    sub: 'Punjabi',
+    sample: 'ਪੰਜਾਬੀ ਲਈ ਇੱਥੇ ਦਬਾਓ।',
+    badge: 'ਪੰ',
   },
 };
 
@@ -112,8 +154,12 @@ export default function WorkerApp({
   }, []);
 
   const support = langSupport[selectedLang] || { hasRecognition: true, hasVoice: true };
-  // Order neutrally: English, Hindi, Bengali, Odia (never bias Hindi first)
-  const orderedCodes = ['en-IN', 'hi-IN', 'bn-IN', 'or-IN'];
+  // Order neutrally (never bias Hindi first)
+  const orderedCodes = [
+    'en-IN', 'hi-IN', 'bn-IN', 'or-IN',
+    'te-IN', 'ta-IN', 'ml-IN', 'kn-IN',
+    'mr-IN', 'gu-IN', 'pa-IN',
+  ];
   const langEntries = orderedCodes
     .map((c) => languages?.[c])
     .filter((l) => l && !l.stub);
@@ -292,11 +338,10 @@ export default function WorkerApp({
               <span>{playingAll ? 'Stop Audio' : 'Listen in all languages'}</span>
             </button>
 
-            {/* Neutral 4-Language Grid */}
-            <div className="space-y-2.5">
+            {/* Neutral 2-Column Grid for all 11 Indian Languages */}
+            <div className="grid grid-cols-2 gap-2">
               {langEntries.map((l) => {
                 const meta = LANGUAGE_GREETINGS[l.code] || {};
-                const sup = langSupport[l.code];
                 const isSpeaking = playingLangCode === l.code;
                 return (
                   <div
@@ -305,44 +350,31 @@ export default function WorkerApp({
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => e.key === 'Enter' && handleSelectLanguageCard(l.code)}
-                    className={`p-3.5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between gap-3 active:scale-[0.99] ${
+                    className={`p-2.5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between gap-1.5 active:scale-[0.98] ${
                       isSpeaking
-                        ? 'border-amber-500 bg-amber-50 ring-4 ring-amber-400/30 shadow-md'
+                        ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 shadow-md'
                         : 'border-stone-200 bg-white hover:border-amber-400 hover:bg-amber-50/40 shadow-sm'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center font-black text-base ${
-                          isSpeaking ? 'bg-amber-600 text-white' : 'bg-stone-100 text-stone-800'
-                        }`}
-                      >
-                        {meta.badge || l.code.slice(0, 2).toUpperCase()}
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-sm text-stone-900 leading-tight truncate">
+                        {meta.nativeTitle || l.displayName}
                       </div>
-                      <div>
-                        <div className="font-extrabold text-base text-stone-900 leading-tight">
-                          {meta.nativeTitle || l.displayName}
-                        </div>
-                        <div className="text-[11px] text-stone-500 mt-0.5">{meta.sub || l.script}</div>
-                        <div className="text-[10px] text-stone-400 mt-0.5">
-                          {sup?.hasRecognition ? '🎙️ Voice' : '⌨️ Keypad'} ·{' '}
-                          {sup?.hasVoice ? '🔊 Audio' : '📄 Text'}
-                          {l.experimental ? ' · Beta' : ''}
-                        </div>
-                      </div>
+                      <div className="text-[10px] text-stone-500 truncate">{meta.sub || l.script}</div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => handlePlaySingleLanguage(e, l)}
-                        className="w-9 h-9 rounded-xl bg-stone-100 hover:bg-amber-200 text-stone-700 flex items-center justify-center"
-                        title="Play sample"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                      </button>
-                      <ChevronRight className="w-4 h-4 text-stone-400" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => handlePlaySingleLanguage(e, l)}
+                      className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center transition ${
+                        isSpeaking
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-stone-100 hover:bg-amber-200 text-stone-700'
+                      }`}
+                      title="Play sample"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 );
               })}

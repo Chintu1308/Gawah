@@ -24,6 +24,41 @@ export function createApiRouter(db) {
     res.json(getLanguagesRegistry());
   });
 
+  // Server-side TTS proxy so all Indian languages speak in real native voices even when OS lacks local voices
+  const TTS_LANG_MAP = {
+    'en-IN': 'en-IN',
+    'hi-IN': 'hi',
+    'bn-IN': 'bn',
+    'or-IN': 'or',
+    'te-IN': 'te',
+    'ta-IN': 'ta',
+    'ml-IN': 'ml',
+    'kn-IN': 'kn',
+    'mr-IN': 'mr',
+    'gu-IN': 'gu',
+    'pa-IN': 'pa',
+  };
+
+  router.get('/tts', async (req, res) => {
+    const lang = String(req.query.lang || 'en-IN');
+    const text = String(req.query.text || '').slice(0, 200).trim();
+    if (!text) return res.status(400).json({ error: 'Missing text' });
+    const tl = TTS_LANG_MAP[lang] || lang.split('-')[0] || 'en';
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(text)}`;
+    try {
+      const upstream = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+      });
+      if (!upstream.ok) return res.status(502).json({ error: 'TTS upstream failed' });
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(buf);
+    } catch {
+      res.status(502).json({ error: 'TTS unavailable' });
+    }
+  });
+
   router.get('/workers', (req, res) => {
     const workers = listWorkers(db, { consentedOnly: false }).map((w) => ({
       id: w.id,
