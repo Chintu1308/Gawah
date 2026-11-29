@@ -2,12 +2,15 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createDb } from './db.js';
+import { createApiRouter } from './routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
 const DB_PATH = process.env.DB_PATH || './data/gawah.db';
 
-export function createApp() {
+export function createApp({ db = null, dbPath = DB_PATH } = {}) {
+  const database = db || createDb(dbPath);
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -15,13 +18,15 @@ export function createApp() {
     res.json({
       ok: true,
       service: 'gawah',
-      dbPath: DB_PATH,
+      dbPath,
       keysConfigured: {
         openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'your-key-here'),
         telephony: Boolean(process.env.TELEPHONY_API_KEY && process.env.TELEPHONY_API_KEY !== 'your-key-here'),
       },
     });
   });
+
+  app.use('/api', createApiRouter(database));
 
   const publicDir = path.resolve(__dirname, '../public');
   if (fs.existsSync(publicDir)) {
