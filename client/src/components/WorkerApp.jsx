@@ -146,17 +146,6 @@ export default function WorkerApp({
   }, [languages]);
 
   useEffect(() => {
-    if (!languageChosen) return;
-    if (reply?.openKeypad) setShowKeypad(true);
-    if (reply?.ttsRate) setTtsRate(reply.ttsRate);
-    const langMeta = languages[selectedLang];
-    const support = langSupport[selectedLang];
-    if (reply?.say && support?.hasVoice !== false) {
-      speakText(reply.say, langMeta?.ttsLang || selectedLang, reply.ttsRate || ttsRate);
-    }
-  }, [reply, languageChosen]);
-
-  useEffect(() => {
     return () => {
       stopSeqRef.current?.();
       stopSpeaking();
@@ -164,7 +153,19 @@ export default function WorkerApp({
   }, []);
 
   const support = langSupport[selectedLang] || { hasRecognition: true, hasVoice: true };
+  const effectiveHasVoice = !offlineMode || support.hasVoice;
+  const effectiveHasRecognition = whisperAvailable || support.hasRecognition;
   const ui = getUiStrings(selectedLang);
+
+  useEffect(() => {
+    if (!languageChosen) return;
+    if (reply?.openKeypad) setShowKeypad(true);
+    if (reply?.ttsRate) setTtsRate(reply.ttsRate);
+    const langMeta = languages[selectedLang];
+    if (reply?.say && effectiveHasVoice) {
+      speakText(reply.say, langMeta?.ttsLang || selectedLang, reply.ttsRate || ttsRate);
+    }
+  }, [reply, languageChosen]);
   // Order neutrally (never bias Hindi first)
   const orderedCodes = [
     'en-IN', 'hi-IN', 'bn-IN', 'or-IN',
@@ -239,7 +240,7 @@ export default function WorkerApp({
   };
 
   const handleRepeat = () => {
-    if (reply?.say && support.hasVoice !== false) {
+    if (reply?.say && effectiveHasVoice) {
       speakText(reply.say, languages[selectedLang]?.ttsLang || selectedLang, ttsRate);
     }
     onSendTurn({ text: 'phir se', source: 'text' });
@@ -248,7 +249,7 @@ export default function WorkerApp({
   const handleSlower = () => {
     const nextRate = 0.7;
     setTtsRate(nextRate);
-    if (reply?.say && support.hasVoice !== false) {
+    if (reply?.say && effectiveHasVoice) {
       speakText(reply.say, languages[selectedLang]?.ttsLang || selectedLang, nextRate);
     }
     onSendTurn({ text: 'dheere boliye', source: 'text' });
@@ -307,14 +308,14 @@ export default function WorkerApp({
         </div>
       )}
 
-      {/* Language Support Warning Banner (only after language is chosen) */}
-      {languageChosen && (!support.hasRecognition || !support.hasVoice) && (
+      {/* Language Support Warning Banner (only if neither server TTS/Whisper nor browser voice/mic is available) */}
+      {languageChosen && (!effectiveHasRecognition || !effectiveHasVoice) && (
         <div className="bg-amber-50 border-b border-amber-200 px-3.5 py-1.5 text-[11px] text-amber-900 flex items-center gap-1.5">
-          {!support.hasVoice ? <VolumeX className="w-3.5 h-3.5 shrink-0" /> : <Volume2 className="w-3.5 h-3.5 shrink-0" />}
+          {!effectiveHasVoice ? <VolumeX className="w-3.5 h-3.5 shrink-0" /> : <Volume2 className="w-3.5 h-3.5 shrink-0" />}
           <span>
-            {!support.hasRecognition && !support.hasVoice
+            {!effectiveHasRecognition && !effectiveHasVoice
               ? 'Text + Keypad only (no mic/voice for this language in browser)'
-              : !support.hasRecognition
+              : !effectiveHasRecognition
                 ? 'Text + Keypad only (SpeechRecognition unavailable)'
                 : 'Text only (no TTS voice installed for this language)'}
           </span>
