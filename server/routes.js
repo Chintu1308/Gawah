@@ -39,11 +39,33 @@ export function createApiRouter(db) {
     'pa-IN': 'pa',
   };
 
+  // Odia -> Devanagari phonetic mapping so TTS pronounces Odia accurately via Hindi voice
+  function odiaToDevanagari(str) {
+    const map = {
+      'ଅ':'अ','ଆ':'आ','ଇ':'इ','ଈ':'ई','ଉ':'उ','ଊ':'ऊ','ଋ':'ऋ','ଏ':'ए','ଐ':'ऐ','ଓ':'ओ','औ':'औ',
+      'ା':'ा','ି':'ि','ୀ':'ी','ୁ':'ु','ূ':'ू','ୃ':'ृ','େ':'े','ୈ':'ै','ୋ':'ो','ୌ':'ौ',
+      'ଂ':'ं','ଃ':'ः','ଁ':'ँ','୍':'्',
+      'କ':'क','ଖ':'ख','ଗ':'ग','ଘ':'घ','ଙ':'ङ',
+      'ଚ':'च','ଛ':'छ','ଜ':'ज','ଝ':'झ','ଞ':'ञ',
+      'ଟ':'ट','ଠ':'ठ','ଡ':'ड','ଢ':'ढ','ଣ':'ण',
+      'ତ':'त','ଥ':'थ','ଦ':'द','ଧ':'ध','ନ':'न',
+      'ପ':'प','ਫ':'फ','ଫ':'फ','ବ':'ब','ଭ':'भ','ମ':'म',
+      'ଯ':'य','ୟ':'य','ର':'र','ଲ':'ल','ଳ':'ल','ଵ':'व','ୱ':'व',
+      'ଶ':'श','ଷ':'ष','ସ':'स','ହ':'ह','ଡ଼':'ड़','ଢ଼':'ढ़',
+      '।':'।','୦':'0','୧':'1','୨':'2','୩':'3','୪':'4','୫':'5','୬':'6','୭':'7','૮':'8','୯':'9',
+    };
+    return String(str).replace(/./g, (ch) => map[ch] ?? ch);
+  }
+
   router.get('/tts', async (req, res) => {
     const lang = String(req.query.lang || 'en-IN');
-    const text = String(req.query.text || '').slice(0, 200).trim();
+    let text = String(req.query.text || '').slice(0, 200).trim();
     if (!text) return res.status(400).json({ error: 'Missing text' });
-    const tl = TTS_LANG_MAP[lang] || lang.split('-')[0] || 'en';
+    let tl = TTS_LANG_MAP[lang] || lang.split('-')[0] || 'en';
+    if (lang === 'or-IN' || tl === 'or') {
+      text = odiaToDevanagari(text);
+      tl = 'hi';
+    }
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(text)}`;
     try {
       const upstream = await fetch(url, {

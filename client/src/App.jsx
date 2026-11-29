@@ -175,10 +175,11 @@ export default function App() {
     const data = await res.json();
     setToday(data.today);
     setWorkerId(data.pradeepId);
-    setSelectedLang('hi-IN');
+    const activeLang = languageChosen ? selectedLang : 'en-IN';
+    setSelectedLang(activeLang);
     setLanguageChosen(true);
     setUnionRefresh((c) => c + 1);
-    await handleStartSession({ wId: data.pradeepId, lang: 'hi-IN', callType: 'sunday', skipRing: true });
+    await handleStartSession({ wId: data.pradeepId, lang: activeLang, callType: 'sunday', skipRing: true });
   };
 
   const handleDownloadStatement = async (wId) => {
@@ -203,7 +204,8 @@ export default function App() {
     setGuidedRunning(true);
     try {
       navigate('worker');
-      setSelectedLang('hi-IN');
+      const activeLang = languageChosen ? selectedLang : 'en-IN';
+      setSelectedLang(activeLang);
       setLanguageChosen(true);
       setGuidedCaption('1/6 Seeding Pradeep Behera (Mon–Sat @ ₹650/day)...');
       const seedRes = await fetch('/api/demo/seed', {
@@ -216,7 +218,7 @@ export default function App() {
       setWorkerId(pId);
       setToday('2026-11-14');
 
-      const { sessionId: sId } = await handleStartSession({ wId: pId, callType: 'evening', skipRing: true });
+      const { sessionId: sId } = await handleStartSession({ wId: pId, lang: activeLang, callType: 'evening', skipRing: true });
       await sleep(700);
 
       setGuidedCaption('2/6 Misheard advance ("tees sau" = ₹3,000) -> Safety check -> Corrected to ₹300');

@@ -65,9 +65,10 @@ function formatDateLabel(dateStr) {
   return d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
-export function startSession(db, { sessionId, workerId = null, language = 'hi-IN', callType = 'missed_call' }) {
+export function startSession(db, { sessionId, workerId = null, language = null, callType = 'missed_call' }) {
   const today = getClock(db);
-  const lang = LANGUAGES[language] && !LANGUAGES[language].stub ? language : 'hi-IN';
+  const explicitLang = language && LANGUAGES[language] && !LANGUAGES[language].stub ? language : null;
+  const lang = explicitLang || 'hi-IN';
 
   if (!workerId) {
     const payload = { language: lang, reg: {}, failedHearings: 0, lastReply: null };
@@ -83,7 +84,7 @@ export function startSession(db, { sessionId, workerId = null, language = 'hi-IN
     return startSession(db, { sessionId, workerId: null, language: lang, callType });
   }
 
-  const workerLang = worker.language || lang;
+  const workerLang = explicitLang || worker.language || lang;
 
   // Check if there is an unconfirmed draft from a dropped call
   const oldDraft = getLatestUnconfirmedDraftForWorker(db, worker.id);

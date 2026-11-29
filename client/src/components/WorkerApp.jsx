@@ -338,11 +338,12 @@ export default function WorkerApp({
               <span>{playingAll ? 'Stop Audio' : 'Listen in all languages'}</span>
             </button>
 
-            {/* Neutral 2-Column Grid for all 11 Indian Languages */}
+            {/* Neutral 2-Column Grid for all 11 Indian Languages (center last odd item) */}
             <div className="grid grid-cols-2 gap-2">
-              {langEntries.map((l) => {
+              {langEntries.map((l, idx) => {
                 const meta = LANGUAGE_GREETINGS[l.code] || {};
                 const isSpeaking = playingLangCode === l.code;
+                const isLastOdd = langEntries.length % 2 === 1 && idx === langEntries.length - 1;
                 return (
                   <div
                     key={l.code}
@@ -351,6 +352,8 @@ export default function WorkerApp({
                     tabIndex={0}
                     onKeyDown={(e) => e.key === 'Enter' && handleSelectLanguageCard(l.code)}
                     className={`p-2.5 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between gap-1.5 active:scale-[0.98] ${
+                      isLastOdd ? 'col-span-2 w-[calc(50%-0.25rem)] mx-auto' : ''
+                    } ${
                       isSpeaking
                         ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 shadow-md'
                         : 'border-stone-200 bg-white hover:border-amber-400 hover:bg-amber-50/40 shadow-sm'
